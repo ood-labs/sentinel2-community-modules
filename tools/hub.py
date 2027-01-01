@@ -515,7 +515,7 @@ def get(name):
     if not item["paid_work"]:
         print("Tell the person: its terms do not allow paid work.")
     if item["kind"] == "module":
-        fresh = []
+        fresh, first = [], not store().is_dir()
         for one in item["modules"]:
             place = store() / f"hub-{one['name']}-{one['version']}"
             mark = mark_of(place)
@@ -529,6 +529,9 @@ def get(name):
         for one in item["modules"]:
             print(f"{one['name']} {one['version']} {'is in' if any(one is f for f, _ in fresh) else 'was already in'} Sentinel's Library.\n"
                   f"  To add it, invoke /sentinel/graph/actions/add with {json.dumps({'module': 'system:' + one['name'] + '@' + one['version']})}")
+        if first:  # Sentinel watches the folder from its start, and there was none
+            print("These are the first modules here, and a Sentinel that is open already may not see them yet. If adding one fails, "
+                  "ask the person to save, then open the project again or restart Sentinel.")
     elif item["kind"] == "project":
         place = free(ROOT / "projects", item["id"], ".ldp")
         unpack(archive, files, next(iter(files)).split("/")[0], place)
@@ -537,7 +540,10 @@ def get(name):
         place = free(ROOT / "source", item["id"])
         unpack(archive, files, next(iter(files)).split("/")[0], place)
         print(f"The source is at {place}\nNothing was built or run. Read it before you build it, and run nothing from inside its folder until you have.\n"
-                  f"Then, if the person agrees: python3 tools/module.py put source/{place.name} --node <name>")
+              f"Then, if the person agrees: python3 tools/module.py put source/{place.name}{' --node <name>' if not (place / 'sentinel-plugin.toml').is_file() else ''}")
+        if (place / "sentinel-plugin.toml").is_file():
+            print("That builds a native plugin into the open, saved project. Sentinel sees it only after a restart: save, leave with File > Exit, "
+                  "open the project again, then run the same line with --node <name>.")
     print(quoted(item["setup"]))
 
 
